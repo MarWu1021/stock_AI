@@ -97,7 +97,8 @@ document.addEventListener('click', e => {
 async function fetchStockData(symbol) {
   const range = '3mo';
   const interval = '1d';
-  const url = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(symbol)}?range=${range}&interval=${interval}&includeAdjustedClose=true`;
+  // Use query2 which is often more stable and less likely to return 403
+  const url = `https://query2.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(symbol)}?range=${range}&interval=${interval}&includeAdjustedClose=true`;
   const proxyUrl = `https://corsproxy.io/?${encodeURIComponent(url)}`;
 
   updateLoadingStatus('連線至 Yahoo Finance...');
@@ -245,7 +246,8 @@ function calcFibLevels(high, low) {
 
 // ===== NEWS & SENTIMENT ENGINE =====
 async function fetchNews(symbol) {
-  const url = `https://query1.finance.yahoo.com/v1/finance/search?q=${encodeURIComponent(symbol)}&newsCount=5`;
+  // Use query2 for news search as well
+  const url = `https://query2.finance.yahoo.com/v1/finance/search?q=${encodeURIComponent(symbol)}&newsCount=5`;
   const proxyUrl = `https://corsproxy.io/?${encodeURIComponent(url)}`;
   
   try {
