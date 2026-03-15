@@ -93,17 +93,37 @@ document.addEventListener('click', e => {
   }
 });
 
+// ===== PROXY FETCH UTILITY (Multi-proxy fallback) =====
+async function fetchWithProxy(targetUrl) {
+  const proxies = [
+    url => `https://query2.finance.yahoo.com/v8/finance/chart/${targetUrl.split('/').pop()}`, // Try direct first (query2)
+    url => `https://api.allorigins.win/raw?url=${encodeURIComponent(url)}`,
+    url => `https://corsproxy.io/?${encodeURIComponent(url)}`,
+    url => `https://thingproxy.freeboard.io/fetch/${url}`,
+  ];
+
+  let lastError;
+  for (const proxyGen of proxies) {
+    try {
+      const finalUrl = proxyGen(targetUrl);
+      const res = await fetch(finalUrl);
+      if (res.ok) return res;
+      if (res.status === 403) console.warn(`Proxy 403: ${finalUrl}`);
+    } catch (e) {
+      lastError = e;
+    }
+  }
+  throw lastError || new Error('所有代理伺服器均無法連線，請檢查網路或稍後再試。');
+}
+
 // ===== FETCH YAHOO FINANCE =====
 async function fetchStockData(symbol) {
   const range = '3mo';
   const interval = '1d';
-  // Use query2 which is often more stable and less likely to return 403
   const url = `https://query2.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(symbol)}?range=${range}&interval=${interval}&includeAdjustedClose=true`;
-  const proxyUrl = `https://corsproxy.io/?${encodeURIComponent(url)}`;
 
-  updateLoadingStatus('連線至 Yahoo Finance...');
-  const res = await fetch(proxyUrl);
-  if (!res.ok) throw new Error(`HTTP ${res.status} — 無法取得資料`);
+  updateLoadingStatus('連線至數據中心...');
+  const res = await fetchWithProxy(url);
 
   const json = await res.json();
   const result = json?.chart?.result?.[0];
@@ -248,11 +268,9 @@ function calcFibLevels(high, low) {
 async function fetchNews(symbol) {
   // Use query2 for news search as well
   const url = `https://query2.finance.yahoo.com/v1/finance/search?q=${encodeURIComponent(symbol)}&newsCount=5`;
-  const proxyUrl = `https://corsproxy.io/?${encodeURIComponent(url)}`;
   
   try {
-    const res = await fetch(proxyUrl);
-    if (!res.ok) return [];
+    const res = await fetchWithProxy(url);
     const json = await res.json();
     return json.news || [];
   } catch (e) {
